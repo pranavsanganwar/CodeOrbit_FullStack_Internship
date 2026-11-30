@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pranav's To-Do List App</title>
+  <style>
+    :root { --bg:#f4f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --accent:#2563eb; --danger:#dc2626; --border:#e5e7eb; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { min-height:100vh; display:grid; place-items:center; padding:1rem; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
+    .app { width:min(560px, 100%); background:var(--card); border:1px solid var(--border); border-radius:18px; padding:1.5rem; box-shadow:0 12px 35px rgba(0,0,0,.08); }
+    h1 { font-size:1.6rem; margin-bottom:1rem; }
+    form { display:flex; gap:.5rem; }
+    input[type="text"] { flex:1; padding:.8rem .9rem; border:1px solid var(--border); border-radius:10px; font:inherit; outline:none; }
+    input[type="text"]:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+    button { border:0; border-radius:10px; padding:.8rem 1rem; font:inherit; font-weight:700; cursor:pointer; background:var(--accent); color:#fff; }
+    button:hover { opacity:.9; }
+    .todo-list { list-style:none; margin-top:1rem; display:grid; gap:.6rem; }
+    .todo-item { display:flex; align-items:center; justify-content:space-between; gap:.75rem; border:1px solid var(--border); border-radius:12px; padding:.75rem; }
+    .todo-text { display:flex; align-items:center; gap:.6rem; min-width:0; }
+    .todo-text span { overflow-wrap:anywhere; }
+    .todo-item.done .todo-text span { text-decoration:line-through; color:var(--muted); }
+    .actions { display:flex; gap:.4rem; flex-shrink:0; }
+    .actions button { padding:.45rem .65rem; font-size:.8rem; background:#eef2ff; color:#3730a3; }
+    .actions .danger { background:#fee2e2; color:var(--danger); }
+    .empty { color:var(--muted); text-align:center; margin-top:1rem; }
+  </style>
+</head>
+<body>
+<main class="app">
+  <h1>To-Do List</h1>
+  <form id="todoForm">
+    <input id="todoInput" type="text" placeholder="Enter a task..." autocomplete="off" required />
+    <button type="submit">Add</button>
+  </form>
+  <ul id="todoList" class="todo-list"></ul>
+  <p id="emptyMsg" class="empty">No tasks yet. Add one above.</p>
+</main>
+
+<script>
+  const STORAGE_KEY = 'codeorbit_todos';
+  let todos = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+  const form = document.getElementById('todoForm');
+  const input = document.getElementById('todoInput');
+  const list = document.getElementById('todoList');
+  const emptyMsg = document.getElementById('emptyMsg');
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  function render() {
+    list.innerHTML = '';
+    emptyMsg.style.display = todos.length ? 'none' : 'block';
+
+    todos.forEach((todo, index) => {
+      const li = document.createElement('li');
+      li.className = 'todo-item' + (todo.done ? ' done' : '');
+      li.innerHTML = `
+        <label class="todo-text">
+          <input type="checkbox" data-action="toggle" data-index="${index}" ${todo.done ? 'checked' : ''} />
+          <span>${escapeHtml(todo.text)}</span>
+        </label>
+        <div class="actions">
+          <button type="button" data-action="edit" data-index="${index}">Edit</button>
+          <button type="button" class="danger" data-action="delete" data-index="${index}">Delete</button>
+        </div>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    todos.push({ text, done: false });
+    input.value = '';
+    save();
+    render();
+  });
+
+  list.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const index = Number(btn.dataset.index);
+
+    if (btn.dataset.action === 'edit') {
+      const newText = prompt('Edit task:', todos[index].text);
+      if (newText !== null) {
+        const trimmed = newText.trim();
+        if (trimmed) todos[index].text = trimmed;
+        save();
+        render();
+      }
+    }
+
+    if (btn.dataset.action === 'delete') {
+      if (confirm('Delete this task?')) {
+        todos.splice(index, 1);
+        save();
+        render();
+      }
+    }
+  });
+
+  list.addEventListener('change', e => {
+    if (e.target.matches('input[type="checkbox"]')) {
+      const index = Number(e.target.dataset.index);
+      todos[index].done = e.target.checked;
+      save();
+      render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
